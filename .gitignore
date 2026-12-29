@@ -1,0 +1,7 @@
+appsettings*.json
+*.exe
+*.dll
+*.log
+*.bak
+*.new
+*.lnk

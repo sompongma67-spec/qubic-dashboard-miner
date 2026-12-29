@@ -4,14 +4,14 @@
 A local Windows dashboard for qli-Client. Unofficial project.
 
 ## ติดตั้ง
-1. โหลด `qubic-miner-setup.zip` แตกไฟล์ แล้วรัน `install.bat`
+1. โหลด `QubicMiner-Setup.exe` แล้วดับเบิลคลิก
 2. เปิดไอคอน **Qubic Miner** บนหน้าจอ
 3. โหลด `qli-Client.exe` จากแหล่งทางการ (https://github.com/qubic-li/client) แล้วกด **+ เพิ่ม/อัปเกรดไฟล์**
 4. กด ⚙️ วาง appsettings.json จาก https://platform.qubic.li/setup แล้วกดบันทึก
 5. กด **เริ่มขุด** และกด **ปิดโปรแกรม** เมื่อเลิกใช้
 
 ## Install
-Unzip, run `install.bat`, add the official `qli-Client.exe`, paste your own `appsettings.json`, press Start.
+Run `QubicMiner-Setup.exe`, add the official `qli-Client.exe`, paste your own `appsettings.json`, press Start.
 
 ## ข้อควรระวัง / Warnings
 - ห้ามอัปโหลดหรือแชร์ `appsettings.json` (มี accessToken) / Never share it.

@@ -5,3 +5,4 @@ appsettings*.json
 *.bak
 *.new
 *.lnk
+!QubicMiner-Setup.exe

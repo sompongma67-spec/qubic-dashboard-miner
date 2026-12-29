@@ -82,16 +82,21 @@ try {
         } else { $out = ""; if (Test-Path $file) { $out = [IO.File]::ReadAllText($file) } }
       } elseif ($path -eq "/quit" -and $req.HttpMethod -eq "POST") {
         Stop-Miner; $quit = $true
+      } elseif ($path -eq "/delete" -and $req.HttpMethod -eq "POST") {
+        $name = $req.QueryString["name"]
+        if ($running) { $res.StatusCode = 409; $out = "Stop mining first" }
+        elseif ($name -notmatch '^[A-Za-z0-9._-]+\.(exe|dll|json)$' -or $name -eq "Uninstall.exe") { $res.StatusCode = 400; $out = "Cannot delete this file" }
+        else { Remove-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Force -ErrorAction Stop }
       } elseif ($path -eq "/status") {
         $log = @(Get-Content miner.log, error.log -Tail 200 -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { "$_" -replace '\x1b\[[0-9;]*m', '' })
         $type = "application/json; charset=utf-8"
         $sec = 0; $id = 0
         if ($started) { $sec = [int]([DateTimeOffset]::Now - $started).TotalSeconds; $id = $started.ToUnixTimeMilliseconds() }
-        $files = @(Get-ChildItem -File | Where-Object { ".exe",".dll",".json" -contains $_.Extension } | ForEach-Object { @{ name = $_.Name; size = $_.Length; date = $_.LastWriteTime.ToString("yyyy-MM-dd HH:mm") } })
+        $files = @(Get-ChildItem -File | Where-Object { ".exe",".dll",".json" -contains $_.Extension -and $_.Name -ne "Uninstall.exe" } | ForEach-Object { @{ name = $_.Name; size = $_.Length; date = $_.LastWriteTime.ToString("yyyy-MM-dd HH:mm") } })
         $tok = $false
         try { $tok = [bool](Get-Content appsettings.json -Raw | ConvertFrom-Json).ClientSettings.accessToken } catch {}
         if (-not $tok) { try { $tok = [bool](Get-Content appsettings.backup.json -Raw | ConvertFrom-Json).ClientSettings.accessToken } catch {} }
-        $out = @{ ver = 6; cpu = $cpuName; gpuName = $gpuName; files = $files; hasToken = $tok; running = $running; started = $id; seconds = $sec; log = $log } | ConvertTo-Json
+        $out = @{ ver = 7; cpu = $cpuName; gpuName = $gpuName; files = $files; hasToken = $tok; running = $running; started = $id; seconds = $sec; log = $log } | ConvertTo-Json
       } else {
         $type = "text/html; charset=utf-8"; $out = Get-Content dashboard.html -Raw -Encoding UTF8
       }

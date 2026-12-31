@@ -45,7 +45,7 @@ input[type=checkbox],input[type=radio]{width:auto}
 <p><button id="add" style="background:#33291f">+ เพิ่ม/อัปเกรดไฟล์</button> <button id="gear" style="background:#33291f" title="แก้ appsettings.json">⚙️ appsettings.json</button> <small id="msg">รับ .exe .dll .json ชื่อซ้ำจะสำรองไฟล์เก่าเป็น .bak</small></p><dialog id="help" style="max-width:560px;background:#221c17;color:#eee6df;border:2px solid #d99a73;border-radius:12px;padding:20px"><b>เพิ่มตัวขุดครั้งแรก</b>
 <ol><li>ในหน้าที่เปิดใหม่ โหลดไฟล์ของ <b>Windows</b> รุ่นล่าสุด (ไฟล์ Linux ใช้กับโปรแกรมนี้ไม่ได้)</li><li>คลิกขวาไฟล์ที่โหลด → Extract All</li><li>กดปุ่มด้านล่าง เลือก qli-Client.exe (และ appsettings.json ของคุณ ถ้ามี) แล้วกด Open</li></ol>
 <a href="https://github.com/qubic-li/client/releases" target="_blank" rel="noopener" style="color:#d99a73">เปิดหน้าดาวน์โหลดอีกครั้ง</a><p><button id="hpick" style="background:#3f7d52">เลือกไฟล์</button> <button id="hclose" style="background:#555">ปิด</button></p></dialog><input id="pick" type="file" accept=".exe,.dll,.json" multiple hidden></section>
-<section data-v="mine set"><button id="start">เริ่มขุด</button><button id="stop">หยุดขุด</button> <button id="quit" style="background:#555;float:right">✖ ปิดโปรแกรม</button></section>
+<section data-v="mine set"><button id="start">เริ่มขุด</button><button id="stop">หยุดขุด</button> <canvas id="ecg" role="img" aria-label="mining signal"></canvas><button id="quit" style="background:#555;float:right">✖ ปิดโปรแกรม</button></section>
 <section data-v="mine set" class="stats"><div>ยุค (epoch)<b id="epoch">–</b></div><div>it/s<b id="rate">–</b></div><div>Shares<b id="sols">–</b></div><div>เวลาขุดรอบนี้<b id="time">–</b></div></section>
 <section data-v="mine set"><pre id="log"></pre></section>
 <section data-v="mine set hist"><b>ประวัติการขุดแต่ละยุค</b><table><thead><tr><th>ยุค</th><th>เริ่มบันทึก</th><th>นาที</th><th>Shares รับแล้ว</th><th>เหรียญที่ได้จริง (กรอกเอง)</th></tr></thead><tbody id="hist"></tbody></table><small>ดูยอดจ่ายจริงได้ที่ <a href="https://platform.qubic.li/platform" target="_blank" rel="noopener" style="color:#d99a73">platform.qubic.li</a> แล้วกรอกในช่อง</small></section>
@@ -319,5 +319,19 @@ cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.cl
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);const r=[...pts.values()][0];if(r){sx=r.x;so=off}};
 cv.ondblclick=reset;$$('zi').onclick=()=>zoom(.7);$$('zo').onclick=()=>zoom(1.4);$$('zr').onclick=reset;
 $$('sww').onclick=()=>{const g=$$('gen').hidden;$$('gen').hidden=!g;$$('tv').style.display=g?'none':'';$$('iv').style.display=g?'none':'';$$('sww').textContent=g?'📊 ดูแบบ TradingView':'📈 กราฟราคาทั่วไป';load()};
-document.querySelectorAll('#days button').forEach(b=>b.onclick=()=>{d=b.dataset.d;N=0;off=0;document.querySelectorAll('#days button').forEach(x=>x.classList.toggle('on',x==b));load()});
-setInterval(load,60000)})();</script></html>
+document.querySelectorAll('#days button[data-d]').forEach(b=>b.onclick=()=>{d=b.dataset.d;N=0;off=0;document.querySelectorAll('#days button[data-d]').forEach(x=>x.classList.toggle('on',x==b));load()});
+setInterval(load,60000)})();</script><style>section:has(#ecg){display:flex;align-items:center;gap:10px}section:has(#ecg)>button{flex:none;margin:0}#start{margin:0}
+#ecg{flex:1;min-width:0;height:74px;background:#07110c;border:1px solid #1f3d2c;border-radius:10px}</style>
+<script>(()=>{const c=document.getElementById('ecg'),g=c.getContext('2d'),lamp=document.getElementById('lamp');let last=0;
+// one heartbeat: P wave, QRS spike, T wave
+const beat=u=>u<.1?0:u<.18?.12*Math.sin((u-.1)/.08*Math.PI):u<.26?0:u<.29?-.15:u<.33?1:u<.37?-.45:u<.5?0:u<.64?.25*Math.sin((u-.5)/.14*Math.PI):0;
+(function tick(now){requestAnimationFrame(tick);if(now-last<33||document.hidden||!c.clientWidth)return;last=now;
+ if(c.width!=c.clientWidth||c.height!=c.clientHeight){c.width=c.clientWidth;c.height=c.clientHeight}
+ const W=c.width,H=c.height,dig=lamp.classList.contains('on'),wait=lamp.classList.contains('wait'),col=dig?'#39ff88':wait?'#ffc233':'#ef5350';
+ // the line stays in place; only its height jumps on each tick
+ const u=(now%(dig?1000:2000))/(dig?1000:2000),amp=u<.08?u/.08:u<.4?1-(u-.08)/.32:0,a=dig?amp:wait?amp*.2:0;
+ g.clearRect(0,0,W,H);g.fillStyle='#ffffff0d';for(let x=0;x<W;x+=24)g.fillRect(x,0,1,H);for(let y=0;y<H;y+=18)g.fillRect(0,y,W,1);
+ g.strokeStyle=col;g.lineWidth=2.5;g.shadowColor=col;g.shadowBlur=6+10*a;g.lineJoin='round';g.beginPath();
+ for(let x=0;x<=W;x+=2){const y=H*.66-beat((x%(W/3))/(W/3))*a*H*.55;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ g.shadowBlur=0;g.font='bold 13px Consolas,monospace';g.fillStyle=col;
+ g.fillText(dig?'● MINING '+document.getElementById('rate').textContent+' it/s':wait?'● WAITING':'■ STOPPED',8,16)})(0)})();</script></html>
